@@ -112,6 +112,17 @@ td a{color:var(--s1);text-decoration:none;font-weight:500}
 .drop.over{border-color:var(--s1)}
 #err{color:#c0392b;font-size:13px;margin-top:8px}
 @media(max-width:600px){.hb .tag{display:none}.hb{grid-template-columns:minmax(90px,130px) 1fr auto}}
+.tabs{display:inline-flex;gap:4px;background:var(--chip);padding:4px;border-radius:10px;margin-bottom:12px}
+.tab{border:0;background:transparent;padding:8px 16px;border-radius:8px;font:inherit;font-weight:600;color:var(--text2);cursor:pointer}
+.tab.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.fg{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+.fl{flex:0 0 72px;font-size:12px;color:var(--text2);padding-top:6px;font-weight:600}
+.fg .chips{margin:0}
+.skpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.vb .bar.ytd{opacity:.45}
+h3.mx{font-size:14px;margin:14px 0 4px}
+@media(max-width:600px){#sModels{grid-template-columns:minmax(150px,1.4fr) 1fr auto}.vbx span{font-size:9.5px;white-space:nowrap}}
+tr.tot td{font-weight:700;border-top:2px solid var(--border)}
 </style>
 </head>
 <body>
@@ -130,12 +141,16 @@ td a{color:var(--s1);text-decoration:none;font-weight:500}
 
 <div id="welcome" style="display:none">
   <h2>Upload your aerator sheet to begin</h2>
-  <p class="sub">Choose the contacts sheet (Village, Name, Phone, Status…). Optionally add the workbook with the <b>Existing Customer List</b> (machine counts) and the <b>field trip log</b>. You can select both files at once.</p>
+  <p class="sub">Select any of: the contacts sheet (Village, Name, Phone, Status…), the workbook with the <b>Existing Customer List</b> and <b>field trip log</b>, and the <b>past sales</b> workbook (Description + year columns). You can select all files at once.</p>
   <div class="drop" id="drop">Drop .xlsx files here, or use <b>Upload sheet(s)</b> above.<br><small>Files are read in your browser only — nothing is uploaded to a server.</small></div>
   <div id="err"></div>
 </div>
 
 <div id="app" style="display:none">
+<div class="tabs"><button class="tab" data-t="cust">Customers &amp; leads</button><button class="tab" data-t="sales">Past sales</button></div>
+<div id="tabCust">
+<div id="custEmpty" class="empty" style="display:none">Upload the contacts sheet (Village / Location, Name, Status…) to see this tab.</div>
+<div id="custBody">
 <nav>
   <a href="#overview">Overview</a><a href="#villages">Villages</a><a href="#potential">Market potential</a><a href="#customers">Customers</a><a href="#field">Field activity</a><a href="#leads">Lead directory</a><a href="#health">Data health</a>
 </nav>
@@ -218,6 +233,55 @@ td a{color:var(--s1);text-decoration:none;font-weight:500}
 </section>
 </div>
 </div>
+<div id="tabSales" style="display:none">
+<div id="salesEmpty" class="empty" style="display:none">Upload the past-sales workbook (Description, year columns like 2018-2019, optional Display Name) to see this tab.</div>
+<div id="salesBody">
+<section>
+  <h2>Past sales</h2>
+  <p class="desc">Units sold per financial year, grouped by display name. Filters apply to everything on this tab.</p>
+  <div class="fg"><div class="fl">Year</div><div class="chips" id="fYear"></div></div>
+  <div class="fg"><div class="fl">HP</div><div class="chips" id="fHp"></div></div>
+  <div class="fg"><div class="fl">Paddles</div><div class="chips" id="fPd"></div></div>
+  <div class="fg"><div class="fl">Zero Rust</div><div class="chips" id="fMat"></div></div>
+  <div class="skpis" id="sKpis"></div>
+</section>
+<section>
+  <h2>Sales by year</h2>
+  <p class="desc">Units per financial year for the current filters. Tap a bar for the top models that year.</p>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Full year</span><span><i style="background:var(--s1);opacity:.45"></i>Current year (to date)</span></div>
+  <div id="sTrend"></div>
+</section>
+<div class="grid2">
+<section>
+  <h2>Top models</h2>
+  <p class="desc">Units by display name.</p>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Units sold</span></div>
+  <div class="hb" id="sModels"></div>
+</section>
+<section>
+  <h2>Product mix</h2>
+  <p class="desc">Share of units for the current filters.</p>
+  <h3 class="mx">By HP</h3><div class="share" id="mxHp"></div><div class="shareleg" id="mxHpL"></div>
+  <h3 class="mx">By paddles</h3><div class="share" id="mxPd"></div><div class="shareleg" id="mxPdL"></div>
+  <h3 class="mx">Zero Rust vs not</h3><div class="share" id="mxMat"></div><div class="shareleg" id="mxMatL"></div>
+</section>
+</div>
+<section>
+  <h2>Model × year table</h2>
+  <p class="desc">Units by display name and year, highest total first.</p>
+  <div class="tools"><button class="btn" id="pivCopy">Copy table</button></div>
+  <div class="tblwrap"><table id="sPivot"></table></div>
+</section>
+<section>
+  <h2>Name matching</h2>
+  <p class="desc">How each description in your file maps to a display name. A Display Name column in the sheet always wins. Descriptions seen before use the standard list. New ones are matched automatically from HP, paddles, Zero Rust and phase. Check anything marked <b>Auto-matched</b>; to change one, fill in its Display Name in the sheet and upload again.</p>
+  <div class="count" id="sMapSum" style="margin:0 0 8px"></div>
+  <div class="tblwrap"><table id="sMap"></table></div>
+</section>
+</div>
+</div>
+</div>
+</div>
 <div id="tip"></div>
 
 
@@ -245,7 +309,7 @@ function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j
 function similar(a,b){const x=norm(a),y=norm(b);if(!x||!y)return false;if(x===y)return true;const L=Math.min(x.length,y.length);if(L<5)return false;return lev(x,y)<=(L>=8?2:1)}
 
 /* ---------- parsing ---------- */
-const S={contacts:[],machines:[],trip:[],files:[]};
+const S={contacts:[],machines:[],trip:[],sales:[],files:[]};
 function findHeader(rows,tests){for(let i=0;i<Math.min(rows.length,15);i++){const r=(rows[i]||[]).map(c=>String(c??'').toLowerCase());if(tests.every(t=>r.some(c=>t.test(c))))return i}return -1}
 function col(hdr,re){return hdr.findIndex(c=>re.test(String(c??'').toLowerCase()))}
 function num(v){if(v==null||v==='')return null;const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?null:n}
@@ -256,6 +320,8 @@ function parseWorkbook(wb,fname){
   wb.SheetNames.forEach(sn=>{
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
     let h;
+    const sh=findSalesHeader(rows);
+    if(sh>=0){const n=parseSales(rows,sh);found.push(`${n} sales lines`);return}
     if((h=findHeader(rows,[/village|location/,/status/]))>=0){
       const H=rows[h],c={v:col(H,/village|location/),n:col(H,/name/),p:col(H,/phone/),t:col(H,/farm|trader/),a:col(H,/area|acre/),e:col(H,/equip/),s:col(H,/status/),te:col(H,/territ/),d:col(H,/district/)};
       const out=[];
@@ -438,23 +504,110 @@ function renderHealth(){
   $('healthCall').innerHTML=`<b>Next steps to unlock more:</b> add <b>acreage</b> for each lead (replaces the estimate with real numbers), set a <b>district</b> so leads roll up by territory, and use more <b>status</b> stages than today's ${st.map(esc).join(' / ')} — e.g. Contacted → Demo → Quoted → Won / Lost — to turn the directory into a sales pipeline.`;
 }
 
-function renderAll(){
-  mergeFleet();build();
+function showTab(x){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===x));$('tabCust').style.display=x==='cust'?'':'none';$('tabSales').style.display=x==='sales'?'':'none';try{localStorage.setItem('aeratorTab',x)}catch(e){}}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
+function renderAll(pref){
   $('welcome').style.display='none';$('app').style.display='';
   $('srcnote').textContent='Source: '+S.files.join(', ');
-  renderKPIs();renderVillages();initEstimator();renderCustomers();renderField();initTable();renderHealth();
+  if(S.contacts.length){$('custBody').style.display='';$('custEmpty').style.display='none';
+    mergeFleet();build();renderKPIs();renderVillages();initEstimator();renderCustomers();renderField();initTable();renderHealth();}
+  else{$('custBody').style.display='none';$('custEmpty').style.display=''}
+  renderSales();
+  let t0=pref;if(!t0){try{t0=localStorage.getItem('aeratorTab')}catch(e){}}
+  if(!t0)t0=S.contacts.length?'cust':'sales';
+  showTab(t0);
+}
+
+
+/* ---------- past sales ---------- */
+const NOMEN_RAW=[["10 Paddle - 3-HP-ZERO RUST", "Aerator 3 HP 10 Paddle Zero Rust Three Phase"], ["12 Paddle - 3-HP-ZERO RUST", "Aerator 3 HP 12 Paddle Zero Rust Three Phase"], ["12 Paddle Long Arm Aerator", "Other"], ["2 Paddle Aerator  with 1 HP", "Aerator 1 HP 2 Paddle Three Phase"], ["4 Paddle - 1-HP-ZERO RUST", "Aerator 1 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle - 2.5-HP-ZERO RUST", "Aerator 2.5 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle - 2-HP-ZERO RUST", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle - 2-HP-ZERO RUST Single pahse", "Aerator 2 HP 4 Paddle Zero Rust Single Phase"], ["4 Paddle - 2-HP-ZERO RUST Single phase", "Aerator 2 HP 4 Paddle Zero Rust Single Phase"], ["4 Paddle Aerator  with 1 HP", "Aerator 1 HP 4 Paddle Three Phase"], ["4 Paddle Aerator  with 2 HP", "Aerator 2 HP 4 Paddle Three Phase"], ["4 Paddle Aerator  with 2 HP  ZERO", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle Aerator  with 2 HP ZERO", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle Aerator  with 2 HP ZERO RUST", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle Aerator  with 2 HP(ZERO RUST)", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["4 Paddle Aerator  with 2 HP-ZERO RUST", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["6 Paddle - 2.5-HP-ZERO RUST", "Aerator 2.5 HP 6 Paddle Zero Rust Three Phase"], ["6 Paddle - 2.5HP-ZERO RUST (frame 27kgs)", "Other"], ["6 Paddle - 2-HP-ZERO RUST", "Aerator 2 HP 6 Paddle Zero Rust Three Phase"], ["6 Paddle Aerator  with 2 HP", "Aerator 2 HP 6 Paddle Three Phase"], ["8 Paddle - 2.5-HP-ZERO RUST", "Aerator 2.5 HP 8 Paddle Zero Rust Three Phase"], ["9 Paddle Aerator  with 2 HP Long Arm", "Other"], ["Aerator - 12 Paddle - 3-HP-ZERO RUST", "Aerator 3 HP 12 Paddle Zero Rust Three Phase"], ["Aerator - 2 Paddle Aerator  with 1 HP", "Aerator 1 HP 2 Paddle Three Phase"], ["Aerator - 4 Paddle - 1-HP-CAST IRON", "Aerator 1 HP 4 Paddle Three Phase"], ["Aerator - 4 Paddle - 1-HP-ZERO RUST", "Aerator 1 HP 4 Paddle Zero Rust Three Phase"], ["Aerator - 4 Paddle - 2-HP-CAST IRON", "Aerator 2 HP 4 Paddle Three Phase"], ["Aerator - 4 Paddle - 2-HP-ZERO RUST", "Aerator 2 HP 4 Paddle Zero Rust Three Phase"], ["Aerator - 6 Paddle - 2-HP-ZERO RUST", "Aerator 2 HP 6 Paddle Zero Rust Three Phase"], ["Aerator - 8 Paddle - 2.5-HP-ZERO RUST", "Aerator 2.5 HP 8 Paddle Zero Rust Three Phase"]];
+const NOMEN={};
+function nkey(s){return String(s||'').toLowerCase().replace(/pahse/g,'phase').replace(/[^a-z0-9.]/g,'')}
+NOMEN_RAW.forEach(([d,n])=>NOMEN[nkey(d)]=n);
+let LEARNED={};try{LEARNED=JSON.parse(localStorage.getItem('aeratorNomen')||'{}')||{}}catch(e){}
+function ruleName(d){const s=String(d).toLowerCase().replace(/pahse/g,'phase');if(/long\s*arm/.test(s))return 'Other';
+  const hp=s.match(/(\d+(?:\.\d+)?)\s*-?\s*hp/),pd=s.match(/(\d+)\s*paddle/);if(!hp||!pd)return 'Other';
+  return `Aerator ${+hp[1]} HP ${pd[1]} Paddle${/zero/.test(s)?' Zero Rust':''} ${/single/.test(s)?'Single':'Three'} Phase`}
+function mapDesc(desc,given){const k=nkey(desc);
+  if(given){if(NOMEN[k]!==given)LEARNED[k]=given;else delete LEARNED[k];return{name:given,src:'sheet'}}
+  if(LEARNED[k])return{name:LEARNED[k],src:'learned'};if(NOMEN[k])return{name:NOMEN[k],src:'list'};return{name:ruleName(desc),src:'auto'}}
+function attrs(n){if(!/HP/.test(n)||!/Paddle/.test(n))return{hp:'Other',pd:'Other',mat:'Other'};
+  return{hp:n.match(/([\d.]+)\s*HP/)[1],pd:n.match(/(\d+)\s*Paddle/)[1],mat:/zero rust/i.test(n)?'Zero Rust':'Non Zero Rust'}}
+const YR=/^\s*(20\d\d)\s*[-–\/]\s*(\d{2,4})\s*$/;
+function findSalesHeader(rows){for(let i=0;i<Math.min(rows.length,15);i++){const r=rows[i]||[];if(r.some(c=>/description/i.test(String(c??'')))&&r.some(c=>YR.test(String(c??''))))return i}return -1}
+function parseSales(rows,h){const H=rows[h],dc=col(H,/description/),nc=col(H,/display/),yc=[];
+  H.forEach((c,i)=>{const m=String(c??'').match(YR);if(m){const b=m[2].length===2?'20'+m[2]:m[2];yc.push([i,`${m[1]}-${b}`])}});
+  let n=0;rows.slice(h+1).forEach(r=>{if(!r)return;const d=str(r[dc]);if(!d||/^total/i.test(d))return;
+    const mp=mapDesc(d,nc>=0?str(r[nc]):'');n++;
+    yc.forEach(([i,y])=>{const q=num(r[i]);if(q)S.sales.push({desc:d,name:mp.name,src:mp.src,year:y,qty:q,...attrs(mp.name)})})});
+  try{localStorage.setItem('aeratorNomen',JSON.stringify(LEARNED))}catch(e){}
+  return n}
+
+const SF={year:new Set(),hp:new Set(),pd:new Set(),mat:new Set()};
+function curFY(){const d=new Date(),s=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return `${s}-${s+1}`}
+const shortYr=y=>y.slice(2,4)+'-'+y.slice(-2);
+const shortName=n=>n.replace(/^Aerator /,'').replace(/ Three Phase$/,'').replace(/ Single Phase$/,' (1-ph)');
+function salesVals(k){return [...new Set(S.sales.map(r=>r[k]))].sort((a,b)=>a==='Other'?1:b==='Other'?-1:(isNaN(a)||isNaN(b)?String(b).localeCompare(String(a))*(k==='mat'?1:-1):a-b))}
+function chipRow(id,k,lab){const vals=salesVals(k),set=SF[k];
+  $(id).innerHTML=`<button class="chip ${set.size?'':'on'}" data-v="">All</button>`+vals.map(v=>`<button class="chip ${set.has(v)?'on':''}" data-v="${esc(v)}">${esc(lab(v))}</button>`).join('');
+  $(id).querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(!v)set.clear();else{set.has(v)?set.delete(v):set.add(v);if(set.size===vals.length)set.clear()}renderSales()})}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));return Math.ceil(v/p*2)/2*p}
+function mix(id,R,k,lab){const o={};R.forEach(r=>o[r[k]]=(o[r[k]]||0)+r.qty);const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);
+  const pal=['var(--s1)','var(--s2)','var(--s3)'];const parts=e.slice(0,3).map(([l,v],i)=>({l:lab(l),v,c:pal[i]}));
+  const rest=e.slice(3).reduce((s,x)=>s+x[1],0);if(rest)parts.push({l:'Others ('+e.slice(3).map(x=>lab(x[0])).join(', ')+')',v:rest,c:'var(--neutral)'});
+  if(!parts.length){$(id).innerHTML='';$(id+'L').innerHTML='';return}shareBar(id,id+'L',parts)}
+let PIV=[];
+function renderSales(){
+  const has=S.sales.length;$('salesEmpty').style.display=has?'none':'';$('salesBody').style.display=has?'':'none';if(!has)return;
+  const fy=curFY();
+  chipRow('fYear','year',v=>shortYr(v)+(v===fy?' (YTD)':''));chipRow('fHp','hp',v=>v==='Other'?'Other':v+' HP');
+  chipRow('fPd','pd',v=>v==='Other'?'Other':v+' paddle');chipRow('fMat','mat',v=>v);
+  const R=S.sales.filter(r=>['year','hp','pd','mat'].every(k=>!SF[k].size||SF[k].has(r[k])));
+  const ys=salesVals('year').filter(y=>!SF.year.size||SF.year.has(y));
+  const byY={};ys.forEach(y=>byY[y]=0);R.forEach(r=>byY[r.year]+=r.qty);
+  const tot=R.reduce((s,r)=>s+r.qty,0);
+  const best=ys.reduce((a,y)=>a==null||byY[y]>byY[a]?y:a,null);
+  const last=ys[ys.length-1],prev=ys[ys.length-2];
+  const names=new Set(R.map(r=>r.name)),lastN=new Set(R.filter(r=>r.year===last).map(r=>r.name));
+  let yoy='';if(prev){const g=byY[prev]?(byY[last]/byY[prev]-1)*100:NaN;yoy=kpi(`${shortYr(last)} vs ${shortYr(prev)}`,isNaN(g)?'—':(Math.round(g)>0?'+':'')+Math.round(g)+'%',`${fmt(byY[last])} vs ${fmt(byY[prev])} units${last===fy?' · '+shortYr(last)+' to date':''}`)}
+  $('sKpis').innerHTML=kpi('Units sold',fmt(tot),`${ys.length} year${ys.length>1?'s':''} selected`)+kpi('Avg per year',fmt(tot/(ys.length||1)),'selected years')+kpi('Best year',best?shortYr(best):'—',best?fmt(byY[best])+' units':'')+yoy+kpi('Models sold',names.size,last?`${lastN.size} sold in ${shortYr(last)}`:'');
+  // trend
+  const mx=niceMax(Math.max(1,...ys.map(y=>byY[y])));
+  $('sTrend').innerHTML=`<div class="vb" id="svb">${[0,mx/2,mx].map(v=>`<div class="gl" style="bottom:${v/mx*100}%"><span>${fmt(v)}</span></div>`).join('')}${ys.map(y=>`<div class="col"><div class="bar work${y===fy?' ytd':''}" style="height:${byY[y]/mx*100}%"></div></div>`).join('')}</div><div class="vbx">${ys.map(y=>`<span>${shortYr(y)}${y===fy?'*':''}</span>`).join('')}</div>`;
+  [...$('svb').querySelectorAll('.bar')].forEach((b,i)=>{const y=ys[i],o={};R.filter(r=>r.year===y).forEach(r=>o[r.name]=(o[r.name]||0)+r.qty);
+    const top=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    bindTip(b,`<b>FY ${y}${y===fy?' (to date)':''}</b> · ${fmt(byY[y])} units${top.map(([n,v])=>`<br>${esc(shortName(n))}: ${fmt(v)}`).join('')}`)});
+  // models
+  const bm={};R.forEach(r=>bm[r.name]=(bm[r.name]||0)+r.qty);const ml=Object.entries(bm).sort((a,b)=>b[1]-a[1]);
+  const mm=Math.max(1,...ml.map(x=>x[1]));const el=$('sModels');el.innerHTML=ml.length?'':'<div class="empty" style="grid-column:1/-1">No sales match these filters.</div>';
+  ml.forEach(([n,v])=>{el.insertAdjacentHTML('beforeend',`<div class="lab" title="${esc(n)}">${esc(shortName(n))}</div><div class="track"><div class="seg" style="width:${v/mm*100}%;background:var(--s1)"></div></div><div class="val">${fmt(v)}</div>`);
+    bindTip(el.lastElementChild.previousElementSibling.firstElementChild,`<b>${esc(n)}</b><br>${fmt(v)} units · ${pct(v/(tot||1))} of selection`)});
+  mix('mxHp',R,'hp',v=>v==='Other'?'Other':v+' HP');mix('mxPd',R,'pd',v=>v==='Other'?'Other':v+' paddle');mix('mxMat',R,'mat',v=>v);
+  // pivot
+  const pv={};R.forEach(r=>{(pv[r.name]=pv[r.name]||{})[r.year]=(pv[r.name][r.year]||0)+r.qty});
+  PIV=Object.entries(pv).map(([n,o])=>({n,o,t:ys.reduce((s,y)=>s+(o[y]||0),0)})).sort((a,b)=>b.t-a.t);
+  $('sPivot').innerHTML=`<thead><tr><th>Display name</th>${ys.map(y=>`<th class="num">${shortYr(y)}${y===fy?'*':''}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${PIV.map(p=>`<tr><td>${esc(p.n)}</td>${ys.map(y=>`<td class="num">${p.o[y]?fmt(p.o[y]):''}</td>`).join('')}<td class="num"><b>${fmt(p.t)}</b></td></tr>`).join('')}<tr class="tot"><td>Total</td>${ys.map(y=>`<td class="num">${fmt(byY[y])}</td>`).join('')}<td class="num">${fmt(tot)}</td></tr></tbody>`;
+  $('pivCopy').onclick=async()=>{const txt=[['Display name',...ys,'Total'].join('\t'),...PIV.map(p=>[p.n,...ys.map(y=>p.o[y]||''),p.t].join('\t')),['Total',...ys.map(y=>byY[y]),tot].join('\t')].join('\n');
+    try{await navigator.clipboard.writeText(txt);$('pivCopy').textContent='Copied ✓'}catch(e){$('pivCopy').textContent='Copy blocked'}setTimeout(()=>$('pivCopy').textContent='Copy table',1800)};
+  // mapping
+  const SRC={sheet:'From sheet',learned:'Saved earlier',list:'Standard list',auto:'Auto-matched'};
+  const mp={};S.sales.forEach(r=>{const m=mp[r.desc]=mp[r.desc]||{n:r.name,s:r.src,q:0};m.q+=r.qty});
+  const me=Object.entries(mp).sort((a,b)=>(a[1].s==='auto'?0:1)-(b[1].s==='auto'?0:1)||a[1].n.localeCompare(b[1].n));
+  const auto=me.filter(x=>x[1].s==='auto').length;
+  $('sMapSum').innerHTML=`${me.length} descriptions → ${new Set(me.map(x=>x[1].n)).size} display names${auto?` · <b>${auto} auto-matched, please check</b>`:''}`;
+  $('sMap').innerHTML=`<thead><tr><th>Description in file</th><th>Display name</th><th>Matched by</th><th class="num">Units</th></tr></thead><tbody>${me.map(([d,m])=>`<tr><td>${esc(d)}</td><td>${esc(m.n)}</td><td>${m.s==='auto'?'<span class="tag" style="--dot:var(--s2);margin:0">Auto-matched</span>':SRC[m.s]}</td><td class="num">${fmt(m.q)}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ---------- upload ---------- */
 async function handleFiles(files){
-  const msgs=[];S.files=[];
-  const prev={c:S.contacts,m:S.machines,t:S.trip};S.contacts=[];S.machines=[];S.trip=[];
-  for(const f of files){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});msgs.push(...parseWorkbook(wb,f.name))}catch(e){msgs.push('Could not read '+f.name)}}
-  if(!S.contacts.length){ // keep previous data if contacts sheet missing but other sheets supplied
-    if(prev.c.length){S.contacts=prev.c;if(!S.machines.length)S.machines=prev.m;if(!S.trip.length)S.trip=prev.t;S.files.push('(earlier contacts)')}
-    else{$('welcome').style.display='';$('err').textContent='No contacts sheet found. It needs columns like Village / Location, Name, Status.';return}
-  }
-  renderAll();
+  S.files=[];const prev={contacts:S.contacts,machines:S.machines,trip:S.trip,sales:S.sales};
+  S.contacts=[];S.machines=[];S.trip=[];S.sales=[];
+  for(const f of files){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});parseWorkbook(wb,f.name)}catch(e){console.error(e)}}
+  const fresh={contacts:S.contacts.length>0,sales:S.sales.length>0};
+  let kept=false;Object.keys(prev).forEach(k=>{if(!S[k].length&&prev[k].length){S[k]=prev[k];kept=true}});
+  if(kept)S.files.push('+ earlier data');
+  if(!S.contacts.length&&!S.sales.length){$('welcome').style.display='';$('app').style.display='none';$('err').textContent='No recognised sheet found. Contacts need Village / Name / Status columns; past sales need Description and year columns (e.g. 2018-2019).';return}
+  renderAll(fresh.sales&&!fresh.contacts?'sales':fresh.contacts&&!fresh.sales?'cust':null);
 }
 $('fileInput').onchange=e=>handleFiles([...e.target.files]);
 const drop=$('drop');
@@ -467,7 +620,7 @@ document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('o
   if(typeof XLSX==='undefined'){$('welcome').style.display='';$('err').textContent='Spreadsheet library failed to load — check your connection.';return}
   if(window.EMBEDDED&&EMBEDDED.length){
     EMBEDDED.forEach(([name,b64])=>parseWorkbook(XLSX.read(b64,{type:'base64'}),name));
-    renderAll();
+    renderAll(null);
   } else $('welcome').style.display='';
 })();
 </script>
